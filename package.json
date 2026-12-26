@@ -9,10 +9,20 @@
     "start:http": "MCP_MODE=http PORT=3456 node server.mjs",
     "test": "node --test test/*.test.mjs"
   },
-  "keywords": ["android", "adb", "mcp", "agnes", "openclaw", "automation", "gaming", "root", "termux"],
+  "keywords": [
+    "android",
+    "adb",
+    "mcp",
+    "agnes",
+    "openclaw",
+    "automation",
+    "gaming",
+    "root",
+    "termux"
+  ],
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "zod": "^3.22.0"
+    "zod": "^4.6.7"
   }
 }
