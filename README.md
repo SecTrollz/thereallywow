@@ -381,4 +381,4 @@ All scripts source `.env` dynamically. If you install Ollama *after* running set
 
 `MCP_API_KEY` is auto-generated during setup (64 hex chars). Find it in `.env` or the settings panel at `http://localhost:3456`.
 
-The web GUI (`/`, `/stream`, `/screenshot.png`, `/chat`) is kept accessible without the key to allow browser access. Set a firewall or disable the tunnel if the stream must be private.
+The `/` and `/chat` page shells load without the key, but they never contain it. The browser asks you for it once and stores it locally. The stream, screenshots and all device actions require the key.

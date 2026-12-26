@@ -990,7 +990,24 @@ function rescheduleStream() {
   }, ms);
 }
 
-const CHAT_HTML = (apiKey) => `<!DOCTYPE html>
+// Browser-side key handling. The server never writes MCP_API_KEY into a page: the
+// visitor types it once, it is checked against an auth-gated route, then kept in
+// this browser only.
+const CLIENT_KEY_JS = (needsKey) => `var _key=null;
+(function(){
+  if(!${needsKey ? "true" : "false"})return;
+  function ok(k){try{var x=new XMLHttpRequest();x.open('GET','/api/info',false);x.setRequestHeader('Authorization','Bearer '+k);x.send();return x.status===200;}catch(e){return false;}}
+  try{_key=localStorage.getItem('tw_key');}catch(e){}
+  while(!_key||!ok(_key)){
+    _key=prompt('Server key (MCP_API_KEY from .env)');
+    if(!_key){_key=null;return;}
+    _key=_key.trim();
+  }
+  try{localStorage.setItem('tw_key',_key);}catch(e){}
+})();
+var _auth=_key?'Bearer '+_key:null;`;
+
+const CHAT_HTML = (needsKey) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1198,7 +1215,7 @@ header{
   </div>
 </div>
 <script>
-var _auth=${apiKey ? JSON.stringify('Bearer '+apiKey) : 'null'};
+${CLIENT_KEY_JS(needsKey)}
 function _hdr(e){var h=e||{};if(_auth)h['Authorization']=_auth;return h;}
 var chatHistory=[];
 var busy=false;
@@ -1370,7 +1387,7 @@ document.getElementById('modal').addEventListener('click',function(e){if(e.targe
 </body>
 </html>`;
 
-const VIEWER_HTML = (port, fps, apiKey) => `<!DOCTYPE html>
+const VIEWER_HTML = (port, fps, needsKey) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1559,7 +1576,7 @@ input::placeholder{color:var(--text-muted)}
 </header>
 <main>
 <div id="wrap">
-  <img id="feed" src="/stream?fps=${fps}${apiKey ? '&token='+encodeURIComponent(apiKey) : ''}" alt="screen">
+  <img id="feed" alt="screen">
   <div id="paused-overlay"><span>Stream paused</span></div>
 </div>
 <aside id="aside">
@@ -1685,7 +1702,7 @@ input::placeholder{color:var(--text-muted)}
 var devW=720,devH=1600;
 var _streamPaused=false;
 var _streamSrc='';
-var _auth=${apiKey ? JSON.stringify('Bearer '+apiKey) : 'null'};
+${CLIENT_KEY_JS(needsKey)}
 function _hdr(e){var h=e||{};if(_auth)h['Authorization']=_auth;return h;}
 function _get(p){return fetch(p,{headers:_hdr()});}
 
@@ -1726,7 +1743,7 @@ function addLog(msg,isErr){
 
 /* stream controls */
 var feed=document.getElementById('feed');
-var tok=${apiKey ? "'&token='+encodeURIComponent("+JSON.stringify(apiKey)+")" : "''"};
+var tok=_key?'&token='+encodeURIComponent(_key):'';
 var fpsSel=document.getElementById('fps');
 fpsSel.value='${fps}';
 function streamUrl(){return '/stream?fps='+fpsSel.value+tok;}
@@ -2098,12 +2115,12 @@ function startHttpServer(port = 3456) {
     if (url.pathname === "/" || url.pathname === "/view") {
       const fps = Math.min(10, Math.max(1, parseInt(url.searchParams.get("fps")||"2")));
       res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"});
-      return res.end(VIEWER_HTML(port, fps, currentApiKey()));
+      return res.end(VIEWER_HTML(port, fps, !!currentApiKey()));
     }
 
     if (url.pathname === "/chat") {
       res.writeHead(200, {"Content-Type":"text/html; charset=utf-8"});
-      return res.end(CHAT_HTML(currentApiKey()));
+      return res.end(CHAT_HTML(!!currentApiKey()));
     }
 
     // ── Auth-gated routes (token= accepted for browser <img> sources) ──────────
